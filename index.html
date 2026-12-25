@@ -104,8 +104,14 @@ function draw(){x.save();
    x[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}x.closePath();x.fill();x.restore();});
  E.forEach(e=>{ship(e.x,e.y,e.boss?'#b34700':e.kind===0?'#a11740':e.kind===1?'#6a1fa1':'#0f7a6d',
    e.boss?'#ffb347':e.kind===0?'#ff7a9c':e.kind===1?'#c77dff':'#3fe0c5',e.boss?1.9:1.05,true);
-  if(e.boss){x.fillStyle='rgba(255,255,255,.25)';x.fillRect(e.x-34,e.y-46,68,6);
-   x.fillStyle='#ff8c42';x.fillRect(e.x-34,e.y-46,68*Math.max(0,e.hp/e.max),6);}});
+  // HP number painted on the tail wing
+  const ty=e.y-(e.boss?30:16);
+  x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.arc(e.x,ty,e.boss?13:9,0,7);x.fill();
+  x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;x.stroke();
+  x.fillStyle='#fff';x.font='900 '+(e.boss?13:10)+'px system-ui';x.textAlign='center';
+  x.fillText(e.hp,e.x,ty+(e.boss?4.5:3.5));
+  if(e.boss){x.fillStyle='rgba(255,255,255,.25)';x.fillRect(e.x-34,e.y-52,68,6);
+   x.fillStyle='#ff8c42';x.fillRect(e.x-34,e.y-52,68*Math.max(0,e.hp/e.max),6);}});
  PT.forEach(p=>{x.globalAlpha=Math.min(1,p.l/22);x.fillStyle=p.c;
   x.beginPath();x.arc(p.x,p.y,2.4,0,7);x.fill();x.globalAlpha=1;});
  if(lives>=0&&!(P.inv>0&&frame%6<3)){
