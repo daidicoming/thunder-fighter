@@ -1,21 +1,44 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Thunder Fighter ⚡</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 600px at 50% -10%,#1b2560,#050816 60%);color:#e8ecff;font-family:system-ui,sans-serif;text-align:center;min-height:100vh}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+body{margin:0;background:radial-gradient(1000px 600px at 50% -10%,#1b2560,#050816 60%);color:#e8ecff;font-family:system-ui,sans-serif;text-align:center;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:manipulation}
 h1{margin:16px 0 2px;font-size:32px;letter-spacing:2px;background:linear-gradient(90deg,#ffe45e,#ff8c42,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 p{opacity:.85;margin:4px;font-size:14px}
-canvas{border:2px solid #3b4bb3;border-radius:14px;touch-action:none;max-width:96vw;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(77,163,255,.25)}
-button{background:linear-gradient(180deg,#ffd76e,#f5a623);border:0;padding:12px 34px;border-radius:999px;font-weight:800;cursor:pointer;margin:12px;font-size:16px;box-shadow:0 6px 20px rgba(245,166,35,.4)}
-button:active{transform:scale(.97)}
+#stage{position:relative;display:inline-block;line-height:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block;border:2px solid #3b4bb3;border-radius:14px;touch-action:none;width:min(96vw,420px,calc((100dvh - 196px)*.7));min-width:260px;aspect-ratio:420/600;height:auto;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(77,163,255,.25)}
+#start{background:linear-gradient(180deg,#ffd76e,#f5a623);border:0;padding:12px 34px;border-radius:999px;font-weight:800;cursor:pointer;margin:12px;font-size:16px;box-shadow:0 6px 20px rgba(245,166,35,.4)}
+#start:active{transform:scale(.97)}
+#bombBtn{--p:100%;position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:0;padding:0;margin:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:conic-gradient(rgba(255,228,94,.95) var(--p),rgba(255,255,255,.18) 0);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 18px rgba(255,190,60,.35);color:#fff;font-family:inherit}
+#bombBtn .core{position:absolute;inset:5px;border-radius:50%;background:rgba(20,26,64,.62);backdrop-filter:blur(2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.05;pointer-events:none}
+#bombBtn .icon{font-size:28px;line-height:1}
+#bombBtn .cd{font-size:11px;font-weight:800;letter-spacing:.5px;color:#ffe45e;min-height:13px}
+#bombBtn.cooling{filter:saturate(.45)}
+#bombBtn.cooling .cd{color:#fff}
+#bombBtn:active .core{background:rgba(70,52,10,.72)}
+#stage.lefty #bombBtn{right:auto;left:max(14px,env(safe-area-inset-left))}
+#handBtn{position:absolute;top:10px;right:10px;z-index:2;border:1px solid rgba(255,255,255,.35);background:rgba(10,16,48,.55);color:#e8ecff;border-radius:999px;padding:6px 10px;margin:0;font-size:12px;font-weight:700;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;line-height:1}
+#stage.lefty #handBtn{right:auto;left:10px}
 </style></head><body>
 <h1>⚡ THUNDER FIGHTER</h1>
-<p>Move WASD / arrows / drag · Auto-fire · Bomb: Space / double-tap · Grab ⭐ power-ups</p>
-<canvas id="c" width="420" height="600"></canvas><br>
+<p>Move WASD / arrows / drag · Auto-fire · Bomb: 💣 button / Space · Grab ⭐ power-ups</p>
+<div id="stage">
+<canvas id="c" width="420" height="600"></canvas>
+<button id="handBtn" type="button" aria-label="Switch bomb button side">⇄ 左手</button>
+<button id="bombBtn" type="button" aria-label="Bomb"><span class="core"><span class="icon">💣</span><span class="cd" id="bombCd">READY</span></span></button>
+</div><br>
 <button id="start">▶ START</button>
 <script>
-const cv=document.getElementById('c'),x=cv.getContext('2d');
+const cv=document.getElementById('c'),x=cv.getContext('2d'),stage=document.getElementById('stage'),
+ bombBtn=document.getElementById('bombBtn'),bombCdEl=document.getElementById('bombCd'),handBtn=document.getElementById('handBtn');
+let DPR=1;
+function fitCanvas(){DPR=Math.min(3,window.devicePixelRatio||1);
+ cv.width=Math.round(420*DPR);cv.height=Math.round(600*DPR);x.setTransform(DPR,0,0,DPR,0,0);}
+fitCanvas();addEventListener('resize',()=>{fitCanvas();draw();});
+addEventListener('orientationchange',()=>setTimeout(()=>{fitCanvas();draw();},80));
 let AC=null;function beep(f,d=.06,t='square',v=.05){try{AC=AC||new(window.AudioContext||webkitAudioContext)();
  const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;
  g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
@@ -27,13 +50,42 @@ function reset(){P={x:210,y:520,r:13,power:1,shield:0,inv:0};E=[];B=[];EB=[];PT=
 reset();
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' '){e.preventDefault();bomb();}});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
-let drag=null,lastTap=0;
+let drag=null,dragId=null,lastTap=0,bombPointerId=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*420/r.width,y:(e.clientY-r.top)*600/r.height};};
-cv.addEventListener('pointerdown',e=>{drag=pos(e);const n=Date.now();if(n-lastTap<300)bomb();lastTap=n;});
-cv.addEventListener('pointermove',e=>{if(drag){const p=pos(e);P.x+=p.x-drag.x;P.y+=p.y-drag.y;drag=p;}});
-addEventListener('pointerup',()=>drag=null);
-function bomb(){if(!playing||bombCD>0)return;bombCD=300;flash=10;shake=12;beep(90,.35,'sawtooth',.12);
- E.forEach(e=>boom(e.x,e.y,e.boss?'#ff8c42':'#ff5e7a',e.boss?40:18));score+=E.length*10;E=[];EB=[];}
+cv.addEventListener('pointerdown',e=>{if(dragId!==null)return;e.preventDefault();
+ dragId=e.pointerId;drag=pos(e);try{cv.setPointerCapture(e.pointerId);}catch(err){}
+ // Double-tap bomb is mouse-only; touch/pen use the bomb button so dragging never misfires.
+ if(e.pointerType==='mouse'){const n=Date.now();if(n-lastTap<300)bomb();lastTap=n;}});
+cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId===dragId){e.preventDefault();
+ const p=pos(e);P.x+=p.x-drag.x;P.y+=p.y-drag.y;drag=p;}});
+const endDrag=e=>{if(e.pointerId===dragId){drag=null;dragId=null;}};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+let lastBombLabel='';
+function updateBombBtn(){const ready=bombCD<=0,pct=ready?100:Math.max(0,Math.min(100,(1-bombCD/300)*100));
+ bombBtn.style.setProperty('--p',pct+'%');bombBtn.classList.toggle('cooling',!ready);
+ const label=ready?'READY':Math.ceil(bombCD/60)+'s';
+ if(label!==lastBombLabel){bombCdEl.textContent=label;lastBombLabel=label;}
+ bombBtn.setAttribute('aria-disabled',ready?'false':'true');}
+// The bomb button tracks its own pointer, so a second finger can bomb mid-drag.
+bombBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+ if(bombPointerId!==null)return;bombPointerId=e.pointerId;
+ try{bombBtn.setPointerCapture(e.pointerId);}catch(err){}bomb();});
+const endBombPointer=e=>{if(e.pointerId===bombPointerId)bombPointerId=null;};
+bombBtn.addEventListener('pointerup',endBombPointer);
+bombBtn.addEventListener('pointercancel',endBombPointer);
+bombBtn.addEventListener('click',e=>e.preventDefault());
+function setHand(lefty){stage.classList.toggle('lefty',lefty);
+ handBtn.textContent=lefty?'⇄ 右手':'⇄ 左手';
+ handBtn.setAttribute('aria-label',lefty?'Move bomb button to the right':'Move bomb button to the left');
+ try{localStorage.setItem('thunderFighterLefty',lefty?'1':'0');}catch(err){}}
+let lefty=false;try{lefty=localStorage.getItem('thunderFighterLefty')==='1';}catch(err){}
+setHand(lefty);
+handBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
+handBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setHand(!stage.classList.contains('lefty'));});
+function bomb(){if(!playing||bombCD>0){updateBombBtn();return;}bombCD=300;flash=10;shake=12;beep(90,.35,'sawtooth',.12);
+ E.forEach(e=>boom(e.x,e.y,e.boss?'#ff8c42':'#ff5e7a',e.boss?40:18));score+=E.length*10;E=[];EB=[];updateBombBtn();}
 function boom(px,py,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*4;
  PT.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:26+Math.random()*22,c});}}
 function spawn(){const t=Math.random(),boss=t<.10;
@@ -83,7 +135,7 @@ function ship(px,py,c1,c2,s,flip){x.save();x.translate(px,py);if(flip)x.rotate(M
  x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1;x.stroke();
  const cg=x.createRadialGradient(-2,-6,1,0,-3,8);cg.addColorStop(0,'#eaf7ff');cg.addColorStop(1,'#2b7fff');
  x.fillStyle=cg;x.beginPath();x.ellipse(0,-4,4.5,8,0,0,7);x.fill();x.restore();}
-function draw(){x.save();
+function draw(){x.setTransform(DPR,0,0,DPR,0,0);x.save();updateBombBtn();
  if(shake>.4)x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
  const bg=x.createLinearGradient(0,0,0,600);bg.addColorStop(0,'#0d1440');bg.addColorStop(.6,'#081030');bg.addColorStop(1,'#050816');
  x.fillStyle=bg;x.fillRect(-16,-16,452,632);
